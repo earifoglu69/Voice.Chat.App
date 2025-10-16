@@ -1,0 +1,54 @@
+﻿
+body {
+    font-family: Arial, sans-serif;
+    margin: 2rem;
+}
+
+button {
+    padding: 0.6rem 1.2rem;
+    margin: 0.5rem;
+    font-size: 1rem;
+}
+
+#partial {
+    color: #0066cc;
+    min-height: 2rem;
+}
+
+#final {
+    white-space: pre-wrap;
+    margin-top: 1rem;
+    border: 1px solid #ddd;
+    padding: 1rem;
+    min-height: 100px;
+}
+
+.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.keyword-config {
+    margin: 1rem 0;
+    padding: 1rem;
+    background: #f5f5f5;
+    border-radius: 4px;
+}
+
+    .keyword-config input {
+        padding: 0.5rem;
+        margin-right: 0.5rem;
+    }
+
+.voice-mode {
+    background: #e8f5e9;
+    border-left: 4px solid #4caf50;
+}
+
+#serverResponse {
+    margin-top: 1rem;
+    padding: 1rem;
+    background: #e3f2fd;
+    border-left: 4px solid #2196f3;
+    display: none;
+}

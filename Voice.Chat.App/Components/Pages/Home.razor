@@ -1,0 +1,129 @@
+﻿@page "/"
+@using Voice.Chat.App.Response
+@using Voice.Chat.App.Services
+@inject SpeechRecognitionService SpeechService
+@rendermode InteractiveServer
+@inject HttpClient Http
+<h3>🎤 Sesli Tanıma (Canlı)</h3>
+
+<div class="mb-2">
+    <button class="btn btn-success" @onclick="StartRecognition" disabled="@isRecognizing">Başla</button>
+    <button class="btn btn-danger" @onclick="StopRecognition" disabled="@(!isRecognizing)">Bitir</button>
+    <button class="btn btn-danger" @onclick="SpeakNowAsync" disabled="@(!canSpeak)">Konuş</button>
+    <button class="btn btn-secondary" @onclick="Clear" >Temizle</button>
+
+</div>
+
+@if (isRecognizing)
+{
+    <p><strong>🔊 Dinleniyor...</strong></p>
+}
+
+
+@if (isLoading)
+{
+    <p><strong>🤖 Düşünüyor...</strong></p>
+}
+
+<p><strong>Anlık:</strong> @partialText</p>
+
+@if (!string.IsNullOrWhiteSpace(finalText))
+{
+    <div class="alert alert-success">
+        <strong>✅ Sonuç:</strong> @finalText
+    </div>
+}
+
+@if (!string.IsNullOrWhiteSpace(aiFinalText))
+{
+    <div class="alert alert-success">
+        <strong>✅ Ai Sonuç:</strong> @aiFinalText
+    </div>
+}
+
+@code {
+    private bool isRecognizing = false;
+    private string partialText = "";
+    private string finalText = "";
+    private string aiFinalText = "";
+    private bool canSpeak = false;
+    private bool isLoading = false;
+
+    protected override void OnInitialized()
+    {
+        // Event tanımları
+        SpeechService.OnTextRecognized += text =>
+        {
+            finalText += text + " ";
+            partialText = "";
+            InvokeAsync(StateHasChanged);
+        };
+
+        SpeechService.OnPartialTextRecognized += partial =>
+        {
+            partialText = partial;
+            InvokeAsync(StateHasChanged);
+        };
+    }
+
+    private void  StartRecognition()
+    {
+        SpeechService.StartSpeechToText();
+        isRecognizing = true;
+    }
+
+    private async Task StopRecognition()
+    {
+        SpeechService.StopSpeechToText();
+        isRecognizing = false;
+
+        if (string.IsNullOrWhiteSpace(finalText))
+            return;
+
+        isLoading = true;
+        canSpeak = false;
+        StateHasChanged();
+
+        try
+        {
+            var response = await Http.GetAsync($"api/chat/chat?prompt={Uri.EscapeDataString(finalText)}");
+
+            if (response.IsSuccessStatusCode)
+            {
+                var apiResponse = await response.Content.ReadFromJsonAsync<ApiResponse<string>>();
+
+                if (apiResponse != null && !string.IsNullOrWhiteSpace(apiResponse.Data))
+                {
+                    aiFinalText = apiResponse.Data;
+                    canSpeak = true;
+                }
+            }
+            else
+            {
+                Console.WriteLine($"API hatası: {response.StatusCode}");
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Hata: {ex.Message}");
+        }
+        finally
+        {
+            isLoading = false;
+            StateHasChanged();
+        }
+    }
+    private void SpeakNowAsync()
+    {
+        if (string.IsNullOrWhiteSpace(aiFinalText))
+            return;
+
+        SpeechService.TextToSpeech(aiFinalText);
+    }
+    private void Clear()
+    {
+        finalText = "";
+        aiFinalText = "";
+        canSpeak = false;
+    }
+}
